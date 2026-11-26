@@ -300,3 +300,19 @@ func TestAcquireBearerTokenValidatesBeforeFactory(t *testing.T) {
 	require.Equal(t, http.StatusBadRequest, err.Code())
 	require.Zero(t, calls)
 }
+
+func TestValidate(t *testing.T) {
+	bearer := AuthConfig{Type: "bearer", Bearer: &BearerLoginConfig{URL: "https://login.example.invalid/token", TokenPointer: "/t"}}
+	oauth := AuthConfig{Type: "oauth2", OAuth2: &OAuth2Config{TokenURL: "https://id.example.invalid/token"}}
+	creds := Credentials{"clientId": "id", "clientSecret": "placeholder"}
+
+	require.Nil(t, Validate(bearer, creds))
+	require.Nil(t, Validate(oauth, creds))
+	require.NotNil(t, Validate(bearer, nil))
+	require.NotNil(t, Validate(oauth, Credentials{"clientId": "id"}))
+	require.NotNil(t, Validate(AuthConfig{Type: "basic"}, creds))
+
+	bad := bearer
+	bad.Bearer = &BearerLoginConfig{URL: bearer.Bearer.URL, TokenPointer: "t"}
+	require.NotNil(t, Validate(bad, creds))
+}
